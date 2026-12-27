@@ -33,7 +33,7 @@ const getMessageById = async (messageId) => {
   };
 };
 
-// Get the five most recent conversation messages
+// Get the five most recent messages
 export const getRecentConversationRows = async () => {
   const [rows] = await db.execute(`
     SELECT id, role, content, token_count, created_at
@@ -83,7 +83,7 @@ export async function createConversationService(question) {
       [question.trim(), "user", 0],
     );
 
-    // Add the current question to Gemini history
+    // Add current question to Gemini history
     formattedHistory.push({
       role: "user",
       parts: [{ text: question.trim() }],
@@ -109,7 +109,7 @@ export async function createConversationService(question) {
     // Get token usage
     const totalTokens = response.usageMetadata?.totalTokenCount || 0;
 
-    // Save the assistant's response
+    // Save assistant response
     const [assistantResult] = await db.execute(
       `INSERT INTO conversations (role, content, token_count)
        VALUES (?, ?, ?)`,
@@ -123,7 +123,6 @@ export async function createConversationService(question) {
       assistantResult.insertId,
     );
 
-    // Return both messages
     return {
       userConversation,
       assistantConversation,
