@@ -1,14 +1,14 @@
 import db from "../../../../db/db-config.js";
 import { GoogleGenAI } from "@google/genai";
 
-// Gemini configuration
+// 1. Gemini configuration
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const geminiClient = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-// Get one conversation message by ID
+// 2. Get one conversation message by ID
 const getMessageById = async (messageId) => {
   const [rows] = await db.execute(
     `SELECT id, role, content, token_count, created_at
@@ -29,7 +29,7 @@ const getMessageById = async (messageId) => {
   };
 };
 
-// Get the five most recent conversation messages
+// 3. Get the five most recent messages
 export const getRecentConversationRows = async () => {
   const [rows] = await db.execute(`
     SELECT id, role, content, token_count, created_at
@@ -41,22 +41,22 @@ export const getRecentConversationRows = async () => {
   return rows;
 };
 
-// Create a new conversation
+// 4. Create a new conversation
 export async function createConversationService(question) {
   try {
-    // STEP 1: Validate question
+    // Validate question
     if (!question || typeof question !== "string" || !question.trim()) {
       const error = new Error("Question is required");
       error.status = 400;
       throw error;
     }
 
-    // Check Gemini API key
+    // Check API key
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is missing from environment variables.");
     }
 
-    // STEP 2: Get previous conversation history
+    // Get previous conversation history
     const [historyRows] = await db.execute(`
       SELECT id, role, content, created_at
       FROM conversations
@@ -64,33 +64,36 @@ export async function createConversationService(question) {
       LIMIT 50
     `);
 
-    // Reverse history to chronological order
+    // Arrange history from oldest to newest
     const safeHistoryRows = Array.isArray(historyRows)
       ? historyRows.reverse()
       : [];
 
-    // STEP 3: Save the user's question
+    // Save user's question
     const [userResult] = await db.execute(
       `INSERT INTO conversations (content, role, token_count)
        VALUES (?, ?, ?)`,
       [question.trim(), "user", 0],
     );
 
-    // STEP 4: Format conversation history for Gemini
+    // Format history for Gemini
     const formattedHistory = safeHistoryRows
-      .filter((row) => row.content && row.content.trim())
+      .filter(
+        (row) =>
+          row.content && typeof row.content === "string" && row.content.trim(),
+      )
       .map((row) => ({
         role: row.role === "user" ? "user" : "model",
         parts: [{ text: row.content }],
       }));
 
-    // Add the new question
+    // Add the current question
     formattedHistory.push({
       role: "user",
       parts: [{ text: question.trim() }],
     });
 
-    // STEP 5: Generate Gemini response
+    // Generate AI response
     const response = await geminiClient.models.generateContent({
       model: GEMINI_MODEL,
       contents: formattedHistory,
@@ -100,30 +103,34 @@ export async function createConversationService(question) {
       },
     });
 
-    // STEP 6: Check AI response
+    // Check AI response
     const aiAnswerText = response.text;
 
-    if (!aiAnswerText || !aiAnswerText.trim()) {
+    if (
+      !aiAnswerText ||
+      typeof aiAnswerText !== "string" ||
+      !aiAnswerText.trim()
+    ) {
       throw new Error("Gemini returned an empty response.");
     }
 
     const totalTokens = response.usageMetadata?.totalTokenCount || 0;
 
-    // STEP 7: Save AI response in database
+    // Save AI response
     const [assistantResult] = await db.execute(
       `INSERT INTO conversations (role, content, token_count)
        VALUES (?, ?, ?)`,
       ["assistant", aiAnswerText, totalTokens],
     );
 
-    // STEP 8: Fetch saved messages
+    // Get saved messages
     const userConversation = await getMessageById(userResult.insertId);
 
     const assistantConversation = await getMessageById(
       assistantResult.insertId,
     );
 
-    // STEP 9: Return response
+    // Return both messages
     return {
       userConversation,
       assistantConversation,
