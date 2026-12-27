@@ -23,14 +23,14 @@ const getMessageById = async (messageId) => {
   };
 };
 
-export const getRecentConversationRows = async (limit = 5) => {
-  const [rows] = await db.execute(
-    `SELECT id, role, content, token_count, created_at 
-     FROM conversations 
-     ORDER BY id DESC 
-     LIMIT ?`,
-    [limit],
-  );
+export const getRecentConversationRows = async () => {
+  const [rows] = await db.execute(`
+    SELECT id, role, content, token_count, created_at
+    FROM conversations
+    ORDER BY id DESC
+    LIMIT 5
+  `);
+
   return rows;
 };
 
