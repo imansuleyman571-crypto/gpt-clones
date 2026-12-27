@@ -33,7 +33,7 @@ const getMessageById = async (messageId) => {
   };
 };
 
-// Get the five most recent messages
+// Get the five most recent conversation messages
 export const getRecentConversationRows = async () => {
   const [rows] = await db.execute(`
     SELECT id, role, content, token_count, created_at
@@ -123,6 +123,7 @@ export async function createConversationService(question) {
       assistantResult.insertId,
     );
 
+    // Return both messages
     return {
       userConversation,
       assistantConversation,
