@@ -34,6 +34,7 @@ const getMessageById = async (messageId) => {
 };
 
 // Get the five most recent conversation messages
+// Get the five most recent conversation messages
 export const getRecentConversationRows = async () => {
   const [rows] = await db.execute(`
     SELECT id, role, content, token_count, created_at
