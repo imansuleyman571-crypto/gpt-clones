@@ -1,7 +1,7 @@
 import db from "../../../../db/db-config.js";
 import { GoogleGenAI } from "@google/genai";
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const geminiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const getMessageById = async (messageId) => {
