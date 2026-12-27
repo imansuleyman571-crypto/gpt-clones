@@ -2,7 +2,7 @@ import db from "../../../../db/db-config.js";
 import { GoogleGenAI } from "@google/genai";
 
 // Gemini configuration
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 if (!process.env.GEMINI_API_KEY) {
   throw new Error("GEMINI_API_KEY is missing from environment variables.");
@@ -33,17 +33,19 @@ const getMessageById = async (messageId) => {
   };
 };
 
-// Get the five most recent conversation messages
-// Get the five most recent conversation messages
-export const getRecentConversationRows = async () => {
-  const [rows] = await db.execute(`
+// Get recent conversation messages in chronological order (oldest -> newest)
+export const getRecentConversationRows = async (limit = 50) => {
+  const safeLimit = Math.max(1, Math.min(Math.trunc(Number(limit)) || 50, 200));
+  const [rows] = await db.execute(
+    `
     SELECT id, role, content, token_count, created_at
     FROM conversations
     ORDER BY id DESC
-    LIMIT 5
-  `);
+    LIMIT ${safeLimit}
+  `,
+  );
 
-  return rows;
+  return Array.isArray(rows) ? rows.reverse() : [];
 };
 
 // Create a new conversation

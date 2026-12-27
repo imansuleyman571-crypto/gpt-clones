@@ -1,10 +1,9 @@
 export const errorHandler = (err, req, res, next) => {
-  // Print the error to your terminal
-  console.log("🚨 THE EXACT ERROR IS:", err.message);
-  console.log("🚨 FULL ERROR DETAILS:", err);
+  console.error("API Error:", err.message);
 
-  return res.status(err.status || 500).json({
-    status: false,
-    message: err.message || "Something went wrong try again later",
+  const statusCode = err.status || err.statusCode || 500;
+  return res.status(statusCode).json({
+    success: false,
+    message: err.message || "Something went wrong, please try again later.",
   });
 };

@@ -6,7 +6,9 @@ import MessageList from "./components/MessageList/MessageList";
 import ChatInput from "./components/ChatInput/ChatInput";
 import "./App.css";
 
-const API_BASE_URL = "http://localhost:3000/api";
+const RAW_API_URL =
+  import.meta.env.VITE_API_BASE_URL || "https://gpt-clones-1.onrender.com";
+const API_BASE_URL = `${RAW_API_URL.replace(/\/+$/, "")}/api`;
 
 function App() {
   const [conversations, setConversations] = useState([]);
@@ -63,6 +65,9 @@ function App() {
       console.error("Error posting conversation:", error);
       const errorMessage =
         error.response?.data?.message ||
+        (error.request && !error.response
+          ? "Unable to reach the server. Please check your connection or backend CORS/server status."
+          : error.message) ||
         "There was an error generating a response.";
 
       const errorConversation = {
